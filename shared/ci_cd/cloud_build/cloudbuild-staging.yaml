@@ -1,0 +1,67 @@
+# Cloud Build - Deploy to Staging
+# Deploys to staging environment
+
+substitutions:
+  _REGION: us-central1
+  _REPOSITORY: agent-repo
+  _IMAGE_NAME: agent
+  _SERVICE_NAME: agent-staging
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # Deploy to Cloud Run
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'deploy'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE_NAME}'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_IMAGE_NAME}:${TAG_NAME}'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--no-allow-unauthenticated'
+      - '--set-env-vars=ENV=staging,PROJECT_ID=${PROJECT_ID},REGION=${_REGION}'
+
+  # Run integration tests
+  - name: 'python:3.11'
+    id: 'integration-tests'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install httpx pytest
+
+        SERVICE_URL=$(gcloud run services describe ${_SERVICE_NAME} \
+          --region=${_REGION} \
+          --format='value(status.url)')
+
+        export SERVICE_URL
+        pytest tests/integration/ -v || exit 1
+
+  # Health check
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'health-check'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$(gcloud run services describe ${_SERVICE_NAME} \
+          --region=${_REGION} \
+          --format='value(status.url)')
+
+        TOKEN=$(gcloud auth print-identity-token)
+
+        STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+          -H "Authorization: Bearer $TOKEN" \
+          "$SERVICE_URL/health")
+
+        if [ "$STATUS" == "200" ]; then
+          echo "Staging health check passed!"
+        else
+          echo "Staging health check failed with status: $STATUS"
+          exit 1
+        fi
+
+timeout: '900s'

@@ -1,0 +1,53 @@
+# Cloud Build - Deploy to Dev
+# Deploys to development environment
+
+substitutions:
+  _REGION: us-central1
+  _REPOSITORY: agent-repo
+  _IMAGE_NAME: agent
+  _SERVICE_NAME: agent-dev
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # Deploy to Cloud Run
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'deploy'
+    args:
+      - 'run'
+      - 'deploy'
+      - '${_SERVICE_NAME}'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_IMAGE_NAME}:${SHORT_SHA}'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--set-env-vars=ENV=dev,PROJECT_ID=${PROJECT_ID},REGION=${_REGION}'
+
+  # Health check
+  - name: 'gcr.io/cloud-builders/gcloud'
+    id: 'health-check'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        SERVICE_URL=$(gcloud run services describe ${_SERVICE_NAME} \
+          --region=${_REGION} \
+          --format='value(status.url)')
+
+        echo "Testing health endpoint: $SERVICE_URL/health"
+
+        for i in {1..5}; do
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$SERVICE_URL/health")
+          if [ "$STATUS" == "200" ]; then
+            echo "Health check passed!"
+            exit 0
+          fi
+          echo "Attempt $i: Status $STATUS, retrying..."
+          sleep 10
+        done
+
+        echo "Health check failed!"
+        exit 1
+
+timeout: '600s'
