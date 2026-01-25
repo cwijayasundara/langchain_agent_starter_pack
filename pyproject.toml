@@ -3,8 +3,8 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "langchain-agent-starter-pack"
-version = "0.1.0"
+name = "langchain-agent-starter"
+version = "0.2.0"
 description = "Production-ready templates for LangChain agents on Google Cloud"
 readme = "README.md"
 license = "Apache-2.0"
@@ -35,6 +35,7 @@ dependencies = [
     "jinja2>=3.1.0",
     "pyyaml>=6.0",
     "httpx>=0.27.0",
+    "questionary>=2.0.0",
 ]
 
 [project.optional-dependencies]
@@ -48,7 +49,7 @@ dev = [
 ]
 
 [project.scripts]
-langchain-starter = "cli.main:app"
+agent-starter = "cli.main:app"
 
 [project.urls]
 Homepage = "https://github.com/your-org/langchain-agent-starter-pack"

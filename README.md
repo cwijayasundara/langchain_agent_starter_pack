@@ -7,11 +7,14 @@ Inspired by [Google's Agent Starter Pack](https://github.com/GoogleCloudPlatform
 ## Features
 
 - **3 Production Templates**: LangChain Agents, LangGraph, and DeepAgents Harness
+- **6 Multi-Agent Patterns**: Supervisor, Parallel Swarm, Hierarchical, Network, Human-in-Loop, Single
+- **Pattern Suggester**: LLM-powered pattern recommendations based on requirements
 - **Universal Model Initialization**: `init_chat_model()` for any provider in one line
 - **Multi-Provider LLM Support**: Vertex AI, Anthropic, OpenAI, Bedrock, Cohere, and more
 - **RAG with Gemini File Search**: Data ingestion pipeline with semantic search
 - **A2A Protocol Support**: Agent-to-Agent communication for distributed systems
 - **Agent Skills**: Modular `.md` skills with YAML frontmatter and bundled scripts
+- **Sub-Agent Framework**: Parallel execution with semaphore control and LLM orchestration
 - **Multimodal Support**: Image, audio, and video processing with Gemini 2.0
 - **React/Next.js Frontend**: Modern chat interface with streaming support
 - **FastAPI Backend**: Async API with middleware, rate limiting, auth
@@ -42,17 +45,29 @@ Inspired by [Google's Agent Starter Pack](https://github.com/GoogleCloudPlatform
                                         │
                                         ▼
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                            MULTI-AGENT PATTERNS                                          │
+├──────────────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────────┤
+│  Supervisor  │   Parallel   │ Hierarchical │   Network    │ Human-in-   │    Single    │
+│   Pattern    │    Swarm     │   Pattern    │    Mesh      │   Loop      │    Agent     │
+├──────────────┼──────────────┼──────────────┼──────────────┼──────────────┼──────────────┤
+│ Central      │ Concurrent   │ Multi-level  │ Peer-to-peer │ Approval    │ ReAct +      │
+│ coordinator  │ execution    │ supervisor   │ A2A protocol │ gates for   │ Tools        │
+│ routes to    │ with result  │ hierarchy    │ communication│ critical    │ (default)    │
+│ workers      │ aggregation  │              │              │ decisions   │              │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
+                                        │
+                                        ▼
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                               SHARED MODULES                                             │
-├──────────────┬──────────────┬──────────────┬──────────────┬─────────────────────────────┤
-│    skills/   │data_ingestion│     a2a/     │  multimodal/ │         services/           │
-├──────────────┼──────────────┼──────────────┼──────────────┼─────────────────────────────┤
-│ • SKILL.md   │ • FileSearch │ • A2A Server │ • Images     │ • init_chat_model()         │
-│   Format     │   Store      │ • A2A Client │ • Audio      │ • Multi-Provider LLM        │
-│ • Loader     │ • Ingestion  │ • Agent Card │ • Video      │   (12+ providers)           │
-│ • Registry   │   Pipeline   │ • Discovery  │ • OCR        │ • Configurable Model        │
-│ • Executor   │ • RAG Chains │ • Streaming  │ • Tools      │ • Multimodal Support        │
-│ • Scripts    │ • Retriever  │ • JSON-RPC   │              │                             │
-└──────────────┴──────────────┴──────────────┴──────────────┴─────────────────────────────┘
+├──────────────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────────┤
+│   harness/   │  subagents/  │  patterns/   │   skills/    │     a2a/     │  multimodal/ │
+├──────────────┼──────────────┼──────────────┼──────────────┼──────────────┼──────────────┤
+│ • Backends   │ • SubAgent   │ • Catalog    │ • SKILL.md   │ • A2A Server │ • Images     │
+│ • Middleware │ • LLMSubAgent│ • Suggester  │   Format     │ • A2A Client │ • Audio      │
+│ • Tools      │ • Orchestratr│ • Prompts    │ • Loader     │ • Agent Card │ • Video      │
+│ • Checkpoint │ • Parallel   │ • 6 Patterns │ • Registry   │ • Discovery  │ • OCR        │
+│   (Postgres) │   Execution  │              │ • Executor   │ • Streaming  │ • Tools      │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
                                         │
 ┌───────────────────────────────────────┴───────────────────────────────────────┐
 │                                                                                │
@@ -126,25 +141,65 @@ Inspired by [Google's Agent Starter Pack](https://github.com/GoogleCloudPlatform
 ┌─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                 CLI TOOL                                                 │
 ├─────────────────────────────────────────────────────────────────────────────────────────┤
-│  $ langchain-starter create my-agent --template langgraph_base                          │
-│  $ langchain-starter deploy --env dev                                                   │
-│  $ langchain-starter setup-cicd --provider github                                       │
+│  $ agent-starter create                                       # Interactive wizard      │
+│  $ agent-starter create my-agent --template langgraph_base                              │
+│  $ agent-starter create my-agent --template langgraph_base --pattern supervisor         │
+│  $ agent-starter create my-agent --template langchain_base --harness  # With harness    │
+│  $ agent-starter enhance --all --dry-run                      # Add infra to projects   │
+│  $ agent-starter enhance --harness                            # Add harness components  │
+│  $ agent-starter enhance --cicd github --terraform                                      │
+│  $ agent-starter patterns list                                                          │
+│  $ agent-starter patterns suggest "parallel code analysis"                              │
+│  $ agent-starter deploy --env dev                                                       │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ## Quick Start
 
 ```bash
-# Clone the repository
+# Clone and install
 git clone https://github.com/your-org/langchain-agent-starter-pack
 cd langchain-agent-starter-pack
-
-# Install the CLI (from local directory)
 pip install -e .
 
-# Create a new project
-langchain-starter create my-agent --template langgraph_base
+# Launch interactive wizard
+agent-starter create
 
+# Or create with specific options
+agent-starter create my-agent --template langgraph_base
+```
+
+### After Publishing to PyPI
+
+Once published, you can use zero-install:
+```bash
+# Zero-install with uvx
+uvx langchain-agent-starter create
+
+# Or install from PyPI
+pip install langchain-agent-starter
+agent-starter create
+```
+
+### Creating Projects
+
+```bash
+# Interactive wizard (recommended for first-time users)
+agent-starter create
+
+# Create with specific template
+agent-starter create my-agent --template langgraph_base
+
+# Create with multi-agent pattern
+agent-starter create my-agent --template langgraph_base --pattern supervisor
+
+# Get pattern recommendations
+agent-starter patterns suggest "parallel code analysis with multiple analyzers"
+```
+
+### Running Your Project
+
+```bash
 # Navigate to project
 cd my-agent
 
@@ -152,8 +207,127 @@ cd my-agent
 docker-compose up -d
 
 # Deploy to GCP
-langchain-starter deploy --env dev
+agent-starter deploy --env dev
 ```
+
+### Enhancing Existing Projects
+
+```bash
+# Add infrastructure to any existing project
+agent-starter enhance --all --dry-run   # Preview changes
+agent-starter enhance --cicd github     # Add GitHub Actions
+agent-starter enhance --terraform       # Add Terraform modules
+agent-starter enhance --docker          # Add Dockerfile + docker-compose
+
+# Add harness components
+agent-starter enhance --harness                 # Add all harness components
+agent-starter enhance --harness-tools           # Just filesystem tools
+agent-starter enhance --harness-backends        # Just storage backends
+agent-starter enhance --harness-middleware      # Just middleware
+agent-starter enhance --harness-checkpointing   # Just checkpointing
+```
+
+## Multi-Agent Patterns
+
+The CLI supports 6 multi-agent patterns that can be scaffolded automatically:
+
+### 1. Supervisor Pattern (`--pattern supervisor`)
+
+One supervisor agent routes work to specialized worker agents:
+
+```bash
+agent-starter create my-app --template langgraph_base --pattern supervisor
+```
+
+**Best for**: Task delegation, workflow orchestration, dynamic routing
+
+**Generated files**:
+- `app/agents/workers/base_worker.py` - Abstract worker class
+- `app/agents/workers/example_worker.py` - ResearchWorker, AnalysisWorker examples
+- `app/graphs/patterns/supervisor.py` - Supervisor graph with routing
+
+### 2. Parallel Swarm Pattern (`--pattern parallel`)
+
+Multiple agents run concurrently with semaphore-controlled execution:
+
+```bash
+agent-starter create my-app --template deepagents_base --pattern parallel --skills
+```
+
+**Best for**: Analysis tasks, batch processing, multi-perspective analysis
+
+**Generated files**:
+- `app/agents/parallel_orchestrator.py` - Parallel execution orchestrator
+- `skills/example_analyzer/SKILL.md` - Example skill definition (with `--skills`)
+
+### 3. Hierarchical Pattern (`--pattern hierarchical`)
+
+Multi-level supervisor hierarchy (supervisor → team leads → workers):
+
+```bash
+agent-starter create my-app --template langgraph_base --pattern hierarchical
+```
+
+**Best for**: Complex workflows with multiple domains, enterprise applications
+
+### 4. Network/Mesh Pattern (`--pattern network`)
+
+Agents communicate peer-to-peer via A2A protocol:
+
+```bash
+agent-starter create my-app --template langgraph_base --pattern network
+```
+
+**Best for**: Distributed systems, microservices, cross-system integration
+
+### 5. Human-in-the-Loop Pattern (`--pattern human-in-loop`)
+
+Agents pause for human approval at critical decision points:
+
+```bash
+agent-starter create my-app --template langgraph_base --pattern human-in-loop
+```
+
+**Best for**: Safety-critical decisions, compliance requirements, high-stakes operations
+
+### 6. Single Agent Pattern (`--pattern single`)
+
+Traditional ReAct agent with tools (default):
+
+```bash
+agent-starter create my-app --template langchain_base
+```
+
+**Best for**: Simple tasks, quick prototyping, single-purpose agents
+
+### Pattern Suggestion
+
+Get intelligent pattern recommendations based on your requirements:
+
+```bash
+# Rule-based suggestion
+agent-starter patterns suggest "I need parallel code analysis with security and complexity checks"
+
+# LLM-powered suggestion (requires API key)
+agent-starter patterns suggest "customer support with multiple departments" --llm
+
+# List all available patterns
+agent-starter patterns list
+
+# Show detailed pattern info
+agent-starter patterns show supervisor
+```
+
+### Pattern-Template Compatibility
+
+| Pattern | langchain_base | langgraph_base | deepagents_base |
+|---------|---------------|----------------|-----------------|
+| single | ✅ | ✅ | - |
+| supervisor | - | ✅ | ✅ |
+| parallel | - | ✅ | ✅ |
+| hierarchical | - | ✅ | - |
+| network | ✅ | ✅ | ✅ |
+| human-in-loop | - | ✅ | - |
 
 ## Templates
 
@@ -168,7 +342,7 @@ Traditional agent pattern with ReAct implementation:
 - React/Next.js chat interface
 
 ```bash
-langchain-starter create my-agent --template langchain_base
+agent-starter create my-agent --template langchain_base
 ```
 
 ### 2. LangGraph Base (`langgraph_base`)
@@ -180,9 +354,10 @@ Graph-based stateful agents with advanced patterns:
 - Human-in-the-loop interrupts
 - Long-term memory store
 - Real-time streaming (SSE + WebSocket)
+- **Pattern graphs**: Supervisor, Parallel, Human-in-Loop
 
 ```bash
-langchain-starter create my-agent --template langgraph_base
+agent-starter create my-agent --template langgraph_base
 ```
 
 ### 3. DeepAgents Base (`deepagents_base`)
@@ -196,7 +371,74 @@ Batteries-included autonomous agent harness:
 - Cloud Tasks for long-running jobs
 
 ```bash
-langchain-starter create my-agent --template deepagents_base
+agent-starter create my-agent --template deepagents_base
+```
+
+## Sub-Agent Framework
+
+The `shared/subagents/` module provides reusable components for parallel agent execution:
+
+### Simple Sub-Agent (Direct Tool Execution)
+
+```python
+from shared.subagents import SubAgent, run_subagents_parallel, SubAgentResult
+
+# Run multiple analyzers in parallel
+results = await run_subagents_parallel(
+    skills=[security_skill, complexity_skill, performance_skill],
+    file_paths=["/src/app.py", "/src/utils.py"],
+    timeout=120,
+    max_concurrent=10,
+)
+
+# Process results
+for result in results:
+    if result.success:
+        print(f"{result.skill_name}: {result.issues_found} issues")
+```
+
+### LLM Sub-Agent (Intelligent Analysis)
+
+```python
+from shared.subagents import LLMSubAgent, run_llm_subagents_parallel
+
+# Run LLM-powered analyzers
+results = await run_llm_subagents_parallel(
+    skills=[security_skill, complexity_skill],
+    file_paths=["/src/app.py"],
+    llm=llm_instance,
+    codebase_path="/src",
+    max_concurrent=5,
+    max_iterations=3,
+)
+
+# Get intelligent analysis with reasoning
+for result in results:
+    print(f"{result.skill_name}: {result.analysis}")
+```
+
+### Sub-Agent Orchestrator
+
+```python
+from shared.subagents import SubAgentOrchestrator, LLMSubAgentOrchestrator
+
+# Simple orchestration
+orchestrator = SubAgentOrchestrator(
+    skills=parallel_skills,
+    file_paths=file_list,
+    max_concurrent=10,
+)
+results = await orchestrator.run_analysis_phase()
+report = orchestrator.generate_report(results)
+
+# LLM-powered orchestration
+llm_orchestrator = LLMSubAgentOrchestrator(
+    skills=llm_skills,
+    file_paths=file_list,
+    llm=llm_instance,
+    max_concurrent=5,
+)
+results = await llm_orchestrator.run_analysis_phase()
 ```
 
 ## Universal Model Initialization
@@ -404,6 +646,8 @@ triggers:
   - look up
   - find online
 priority: 10
+tool_name: web_search
+parallel: true
 ---
 
 Use this skill when the user needs current information from the web.
@@ -492,13 +736,122 @@ skill = loader.upgrade_skill(skill, SkillLoadLevel.FULL)
 
 ### Built-in Skills
 
-The `langchain_base` and `deepagents_base` templates include:
+The `deepagents_base` template includes example skills:
 
 | Skill | Description |
 |-------|-------------|
 | `web_search` | Search the web for current information |
 | `code_review` | Review code for bugs, security, and best practices |
 | `data_analysis` | Analyze datasets and compute statistics |
+
+## Template Feature Comparison
+
+| Feature | langchain_base | langgraph_base | deepagents_base |
+|---------|----------------|----------------|-----------------|
+| ReAct Agent | ✅ | - | - |
+| StateGraph | - | ✅ | - |
+| Autonomous Agent | - | - | ✅ |
+| Basic Tools (calc, search, rag) | ✅ | ✅ | ✅ |
+| **Filesystem Tools** | ✅ (addon) | ✅ (addon) | ✅ (default) |
+| **Storage Backends** | ✅ (addon) | ✅ (addon) | ✅ (default) |
+| **Middleware Stack** | ✅ (addon) | ✅ (addon) | ✅ (default) |
+| **Subagent Framework** | ✅ (addon) | ✅ (addon) | ✅ (default) |
+| **Skills Framework** | ✅ (addon) | ✅ (addon) | ✅ (default) |
+| **PostgreSQL Checkpointing** | ✅ (addon) | ✅ (default) | ✅ (addon) |
+
+*All harness components are now available across all templates via `--harness` flag or `enhance` command.*
+
+## Universal Harness Module
+
+The harness module (`shared/harness/`) provides **foundational infrastructure** for production agents. Based on research from Anthropic, Phil Schmid, and LangChain, these components are essential for building robust, long-running agents.
+
+### Why Harness?
+
+> "Agent harness = Operating System layer - every agent needs context curation, filesystem access, and sub-agent management" - Phil Schmid
+
+These aren't "advanced features" - they're foundational infrastructure:
+- **Structured Storage**: Agents need to read/write files safely
+- **Progress Tracking**: Complex tasks require planning and status visibility
+- **Context Management**: Long conversations require summarization
+- **State Persistence**: Production agents need checkpointing for reliability
+
+### Harness Components
+
+**Storage Backends** (`shared/harness/backends/`):
+- `StateBackend` - In-memory ephemeral storage for testing
+- `FilesystemBackend` - Local disk with path sandboxing
+- `GCSBackend` - Google Cloud Storage for distributed deployments
+- `CompositeBackend` - Hybrid routing based on path prefixes
+
+**Middleware** (`shared/harness/middleware/`):
+- `FilesystemMiddleware` - File operations wrapper
+- `TodoListMiddleware` - Task planning and progress tracking
+- `SummarizationMiddleware` - Context compression for long conversations
+
+**Tools** (`shared/harness/tools/`):
+- 7 LangChain tools: `read_file`, `write_file`, `list_directory`, `glob_files`, `search_in_file`, `delete_file`, `file_info`
+
+**Checkpointing** (`shared/harness/checkpointing/`):
+- `get_postgres_checkpointer()` - PostgreSQL state persistence
+- `get_memory_checkpointer()` - In-memory for development
+
+### Using Harness
+
+```bash
+# Create project with harness
+agent-starter create my-app --template langchain_base --harness
+
+# Add harness to existing project
+agent-starter enhance --harness
+```
+
+```python
+from shared.harness import (
+    create_backend,
+    FilesystemMiddleware,
+    TodoListMiddleware,
+    SummarizationMiddleware,
+    get_filesystem_tools,
+    get_checkpointer,
+)
+
+# Set up storage backend
+backend = create_backend(backend_type="filesystem", storage_path="./workspace")
+
+# Set up middleware
+fs = FilesystemMiddleware(backend=backend)
+todo = TodoListMiddleware()
+summarizer = SummarizationMiddleware(max_tokens=128000)
+
+# Get tools for agent
+tools = get_filesystem_tools(fs)
+
+# Set up checkpointing (for LangGraph)
+checkpointer = await get_checkpointer(backend="postgres", database_url=db_url)
+```
+
+### Harness Environment Variables
+
+```bash
+# Enable all harness components
+HARNESS_ENABLED=true
+
+# Storage configuration
+FILESYSTEM_TOOLS_ENABLED=true
+STORAGE_BACKEND=filesystem  # state, filesystem, gcs, or composite
+WORKSPACE_PATH=./workspace
+GCS_BUCKET=my-bucket
+
+# Middleware configuration
+MIDDLEWARE_ENABLED=true
+MAX_CONTEXT_TOKENS=128000
+SUMMARIZATION_THRESHOLD=0.85
+
+# Checkpointing configuration
+CHECKPOINTING_ENABLED=true
+CHECKPOINTING_BACKEND=postgres  # postgres or memory
+DATABASE_URL=postgresql://user:pass@localhost/db
+```
 
 ## Architecture
 
@@ -541,10 +894,13 @@ The `langchain_base` and `deepagents_base` templates include:
 
 | Module | Description |
 |--------|-------------|
+| `shared/harness/` | **Universal harness: backends, middleware, tools, checkpointing** |
+| `shared/subagents/` | Sub-agent framework: SubAgent, LLMSubAgent, Orchestrators |
+| `shared/patterns/` | Pattern catalog, suggester agent, prompts |
+| `shared/skills/` | Agent skills loader, registry, and executor |
 | `shared/data_ingestion/` | Gemini File Search pipeline, retriever, RAG chains |
 | `shared/a2a/` | A2A protocol server, client, and types |
 | `shared/multimodal/` | Image, audio, video content handling and tools |
-| `shared/skills/` | Agent skills loader, registry, and executor |
 | `shared/terraform/` | Infrastructure modules for GCP |
 | `shared/ci_cd/` | GitHub Actions and Cloud Build workflows |
 
@@ -589,7 +945,7 @@ terraform apply
 Alternative CI/CD using Google Cloud Build:
 
 ```bash
-langchain-starter setup-cicd --provider cloudbuild
+agent-starter setup-cicd --provider cloudbuild
 ```
 
 ## Observability
@@ -624,6 +980,15 @@ os.environ["LANGSMITH_PROJECT"] = "my-agent"
 | `LANGSMITH_API_KEY` | LangSmith API key | No |
 | `ANTHROPIC_API_KEY` | Anthropic API key | No |
 | `OPENAI_API_KEY` | OpenAI API key | No |
+| `AGENT_PATTERN` | Multi-agent pattern (auto-set by CLI) | No |
+| `SKILLS_ENABLED` | Enable skills framework | No |
+| `HARNESS_ENABLED` | Enable harness components | No |
+| `FILESYSTEM_TOOLS_ENABLED` | Enable filesystem tools | No |
+| `STORAGE_BACKEND` | Storage backend type (state/filesystem/gcs/composite) | No |
+| `WORKSPACE_PATH` | Agent workspace path | No |
+| `MIDDLEWARE_ENABLED` | Enable middleware stack | No |
+| `CHECKPOINTING_ENABLED` | Enable state checkpointing | No |
+| `CHECKPOINTING_BACKEND` | Checkpointing backend (postgres/memory) | No |
 
 ## Development
 
@@ -648,6 +1013,10 @@ ruff format .
 | Feature | Google's Pack | This Pack |
 |---------|--------------|-----------|
 | Templates | ADK, LangGraph, RAG | LangChain, LangGraph, DeepAgents |
+| Multi-Agent Patterns | - | 6 patterns with scaffolding |
+| Pattern Suggester | - | LLM-powered recommendations |
+| Sub-Agent Framework | - | SubAgent, LLMSubAgent, Orchestrators |
+| **Universal Harness** | - | ✅ Backends, middleware, tools, checkpointing |
 | LLM Providers | Primarily Gemini | Multi-provider (12+ providers) |
 | Data Ingestion | ✅ | ✅ Gemini File Search |
 | A2A Protocol | ✅ | ✅ Full implementation |

@@ -65,6 +65,24 @@ class Settings(BaseSettings):
     search_engine_id: str | None = Field(default=None, description="Vertex AI Search engine ID")
     data_store_id: str | None = Field(default=None, description="Vertex AI data store ID")
 
+    # Harness Configuration (addon)
+    harness_enabled: bool = Field(default=False, description="Enable harness components")
+    filesystem_tools_enabled: bool = Field(default=False, description="Enable filesystem tools")
+    storage_backend: str = Field(default="filesystem", description="Storage backend type")
+    workspace_path: str = Field(default="./workspace", description="Agent workspace directory")
+    gcs_bucket: str | None = Field(default=None, description="GCS bucket for cloud storage")
+    middleware_enabled: bool = Field(default=False, description="Enable middleware stack")
+    max_context_tokens: int = Field(default=128000, description="Maximum context tokens")
+    summarization_threshold: float = Field(default=0.85, description="Trigger summarization at %")
+    large_result_threshold: int = Field(default=20000, description="Token threshold for eviction")
+    checkpointing_enabled: bool = Field(default=False, description="Enable state checkpointing")
+    checkpointing_backend: str = Field(default="memory", description="Checkpointing backend")
+    subagents_enabled: bool = Field(default=False, description="Enable subagent framework")
+    max_concurrent_subagents: int = Field(default=10, description="Max parallel subagents")
+    subagent_timeout: int = Field(default=120, description="Subagent timeout seconds")
+    skills_enabled: bool = Field(default=False, description="Enable skills framework")
+    skills_directory: str = Field(default="./skills", description="Skills directory path")
+
     @property
     def is_production(self) -> bool:
         """Check if running in production."""

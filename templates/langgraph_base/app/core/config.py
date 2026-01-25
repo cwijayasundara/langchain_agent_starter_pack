@@ -52,6 +52,24 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     rate_limit: str = "60/minute"
 
+    # Harness Configuration (addon - checkpointing enabled by default)
+    harness_enabled: bool = False
+    filesystem_tools_enabled: bool = False
+    storage_backend: str = "filesystem"
+    workspace_path: str = "./workspace"
+    gcs_bucket: str | None = None
+    middleware_enabled: bool = False
+    max_context_tokens: int = 128000
+    summarization_threshold: float = 0.85
+    large_result_threshold: int = 20000
+    checkpointing_enabled: bool = True  # Default for langgraph
+    checkpointing_backend: str = "postgres"  # Default for langgraph
+    subagents_enabled: bool = False
+    max_concurrent_subagents: int = 10
+    subagent_timeout: int = 120
+    skills_enabled: bool = False
+    skills_directory: str = "./skills"
+
     @property
     def is_production(self) -> bool:
         return self.env == "prod"

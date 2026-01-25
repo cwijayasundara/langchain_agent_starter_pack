@@ -59,6 +59,18 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:3000"]
     rate_limit: str = "60/minute"
 
+    # Harness Configuration (enabled by default for deepagents)
+    harness_enabled: bool = True
+    filesystem_tools_enabled: bool = True
+    middleware_enabled: bool = True
+    checkpointing_enabled: bool = False
+    checkpointing_backend: str = "memory"
+    subagents_enabled: bool = True
+    max_concurrent_subagents: int = 10
+    subagent_timeout: int = 120
+    skills_enabled: bool = True
+    skills_directory: str = "./skills"
+
     @property
     def is_production(self) -> bool:
         return self.env == "prod"
